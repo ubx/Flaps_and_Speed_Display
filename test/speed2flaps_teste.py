@@ -1,7 +1,7 @@
 import sys
 import socket
 import struct
-from PySide6.QtCore import Qt, Signal, QTimer
+from PySide6.QtCore import Qt, Signal, QTimer, QSocketNotifier
 from PySide6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QGroupBox, QGridLayout,
     QLabel, QSlider, QSpinBox
@@ -45,14 +45,19 @@ class ControlPanel(QWidget):
     windSpeedChanged = Signal(int) # km/h
     windDirectionChanged = Signal(int) # deg
     headingChanged = Signal(int)       # deg
+    tasChanged = Signal(int)           # km/h
+    altitudeChanged = Signal(int)      # m
+    gpsSpeedChanged = Signal(int)      # km/h
+    gpsTrackChanged = Signal(int)      # deg
 
     # Combined signal: dict with current values
     valuesChanged = Signal(dict)
 
-    def __init__(self, sock=None):
+    def __init__(self, sock=None, read_only=False):
         super().__init__()
-        self.setWindowTitle("Control Panel")
+        self.setWindowTitle("Control Panel" + (" (Read Only)" if read_only else ""))
         self.sock = sock
+        self.read_only = read_only
         self._state = {
             "ias": 40,
             "empty_mass": 445,
@@ -61,13 +66,17 @@ class ControlPanel(QWidget):
             "wind_speed": 0,
             "wind_direction": 0,
             "heading": 0,
+            "tas": 40,
+            "altitude": 0,
+            "gps_speed": 0,
+            "gps_track": 0,
         }
         self._initializing = True
 
         root = QVBoxLayout(self)
 
-        box = QGroupBox("Controls")
-        grid = QGridLayout(box)
+        self.box = QGroupBox("Controls")
+        grid = QGridLayout(self.box)
         grid.setColumnStretch(1, 1)
 
         # ---------- IAS (40..279 km/h) ----------
@@ -193,7 +202,75 @@ class ControlPanel(QWidget):
         grid.addWidget(self.heading_spin, 6, 2)
         grid.addWidget(self.heading_unit, 6, 3)
 
-        root.addWidget(box)
+        # ---------- TAS (0..279 km/h) ----------
+        self.tas_slider = QSlider(Qt.Horizontal)
+        self.tas_slider.setRange(0, 279)
+        self.tas_spin = QSpinBox()
+        self.tas_spin.setRange(0, 279)
+        self.tas_unit = QLabel("km/h")
+        self.tas_unit.setMinimumWidth(45)
+
+        self.tas_slider.valueChanged.connect(self.tas_spin.setValue)
+        self.tas_spin.valueChanged.connect(self.tas_slider.setValue)
+        self.tas_spin.valueChanged.connect(self._on_tas_changed)
+
+        grid.addWidget(QLabel("TAS"), 7, 0)
+        grid.addWidget(self.tas_slider, 7, 1)
+        grid.addWidget(self.tas_spin, 7, 2)
+        grid.addWidget(self.tas_unit, 7, 3)
+
+        # ---------- Altitude (0..10000 m) ----------
+        self.altitude_slider = QSlider(Qt.Horizontal)
+        self.altitude_slider.setRange(0, 10000)
+        self.altitude_spin = QSpinBox()
+        self.altitude_spin.setRange(0, 10000)
+        self.altitude_unit = QLabel("m")
+        self.altitude_unit.setMinimumWidth(45)
+
+        self.altitude_slider.valueChanged.connect(self.altitude_spin.setValue)
+        self.altitude_spin.valueChanged.connect(self.altitude_slider.setValue)
+        self.altitude_spin.valueChanged.connect(self._on_altitude_changed)
+
+        grid.addWidget(QLabel("Altitude"), 8, 0)
+        grid.addWidget(self.altitude_slider, 8, 1)
+        grid.addWidget(self.altitude_spin, 8, 2)
+        grid.addWidget(self.altitude_unit, 8, 3)
+
+        # ---------- GPS Speed (0..279 km/h) ----------
+        self.gps_speed_slider = QSlider(Qt.Horizontal)
+        self.gps_speed_slider.setRange(0, 279)
+        self.gps_speed_spin = QSpinBox()
+        self.gps_speed_spin.setRange(0, 279)
+        self.gps_speed_unit = QLabel("km/h")
+        self.gps_speed_unit.setMinimumWidth(45)
+
+        self.gps_speed_slider.valueChanged.connect(self.gps_speed_spin.setValue)
+        self.gps_speed_spin.valueChanged.connect(self.gps_speed_slider.setValue)
+        self.gps_speed_spin.valueChanged.connect(self._on_gps_speed_changed)
+
+        grid.addWidget(QLabel("GPS Speed"), 9, 0)
+        grid.addWidget(self.gps_speed_slider, 9, 1)
+        grid.addWidget(self.gps_speed_spin, 9, 2)
+        grid.addWidget(self.gps_speed_unit, 9, 3)
+
+        # ---------- GPS Track (0..360 deg) ----------
+        self.gps_track_slider = QSlider(Qt.Horizontal)
+        self.gps_track_slider.setRange(0, 360)
+        self.gps_track_spin = QSpinBox()
+        self.gps_track_spin.setRange(0, 360)
+        self.gps_track_unit = QLabel("deg")
+        self.gps_track_unit.setMinimumWidth(45)
+
+        self.gps_track_slider.valueChanged.connect(self.gps_track_spin.setValue)
+        self.gps_track_spin.valueChanged.connect(self.gps_track_slider.setValue)
+        self.gps_track_spin.valueChanged.connect(self._on_gps_track_changed)
+
+        grid.addWidget(QLabel("GPS Track"), 10, 0)
+        grid.addWidget(self.gps_track_slider, 10, 1)
+        grid.addWidget(self.gps_track_spin, 10, 2)
+        grid.addWidget(self.gps_track_unit, 10, 3)
+
+        root.addWidget(self.box)
         root.addStretch(1)
 
         # Defaults
@@ -205,16 +282,29 @@ class ControlPanel(QWidget):
         self.wind_speed_spin.setValue(0)
         self.wind_dir_spin.setValue(0)
         self.heading_spin.setValue(0)
+        self.tas_spin.setValue(40)
+        self.altitude_spin.setValue(0)
+        self.gps_speed_spin.setValue(0)
+        self.gps_track_spin.setValue(0)
 
         # Timer for re-sending all values every 5 seconds when nothing changes
         self.resend_timer = QTimer(self)
         self.resend_timer.setInterval(5000)
         self.resend_timer.timeout.connect(self._emit_all)
-        self.resend_timer.start()
+        if not self.read_only:
+            self.resend_timer.start()
 
         # Emit initial snapshot once
         self._initializing = False
-        self._emit_all()
+        if not self.read_only:
+            self._emit_all()
+
+        if self.read_only:
+            self.box.setEnabled(False)
+
+        if self.sock:
+            self.notifier = QSocketNotifier(self.sock.fileno(), QSocketNotifier.Type.Read, self)
+            self.notifier.activated.connect(self._on_can_data)
 
     # ---- Public helper: current values snapshot ----
     def current_values(self) -> dict:
@@ -251,6 +341,26 @@ class ControlPanel(QWidget):
         if not self._initializing:
             self._emit_all()
 
+    def _on_tas_changed(self, v: int):
+        self._state["tas"] = int(v)
+        if not self._initializing:
+            self._emit_all()
+
+    def _on_altitude_changed(self, v: int):
+        self._state["altitude"] = int(v)
+        if not self._initializing:
+            self._emit_all()
+
+    def _on_gps_speed_changed(self, v: int):
+        self._state["gps_speed"] = int(v)
+        if not self._initializing:
+            self._emit_all()
+
+    def _on_gps_track_changed(self, v: int):
+        self._state["gps_track"] = int(v)
+        if not self._initializing:
+            self._emit_all()
+
     def _on_flaps_index_changed(self, idx: int):
         self._update_flaps_label(idx)
         self._state["flaps"] = int(self._current_flaps_value())
@@ -269,11 +379,15 @@ class ControlPanel(QWidget):
         self.windSpeedChanged.emit(vals["wind_speed"])
         self.windDirectionChanged.emit(vals["wind_direction"])
         self.headingChanged.emit(vals["heading"])
+        self.tasChanged.emit(vals["tas"])
+        self.altitudeChanged.emit(vals["altitude"])
+        self.gpsSpeedChanged.emit(vals["gps_speed"])
+        self.gpsTrackChanged.emit(vals["gps_track"])
         self.valuesChanged.emit(vals)
         self._send_all_can_frames(vals)
 
     def _send_all_can_frames(self, vals: dict):
-        if not self.sock:
+        if not self.sock or self.read_only:
             return
 
         # ID 315: IAS (km/h) -> m/s (/ 3.6)
@@ -311,6 +425,82 @@ class ControlPanel(QWidget):
         struct.pack_into(">f", heading_data, 4, float(vals["heading"]))
         send_can_frame(self.sock, 321, heading_data, data_type=2) # FLOAT
 
+        # ID 316: TAS (km/h) -> m/s
+        tas_data = bytearray(8)
+        struct.pack_into(">f", tas_data, 4, vals["tas"] / 3.6)
+        send_can_frame(self.sock, 316, tas_data, data_type=2) # FLOAT
+
+        # ID 322: Altitude (m)
+        alt_data = bytearray(8)
+        struct.pack_into(">f", alt_data, 4, float(vals["altitude"]))
+        send_can_frame(self.sock, 322, alt_data, data_type=2) # FLOAT
+
+        # ID 1039: GPS Ground Speed (km/h) -> m/s
+        gps_speed_data = bytearray(8)
+        struct.pack_into(">f", gps_speed_data, 4, vals["gps_speed"] / 3.6)
+        send_can_frame(self.sock, 1039, gps_speed_data, data_type=2) # FLOAT
+
+        # ID 1040: GPS True Track (deg)
+        gps_track_data = bytearray(8)
+        struct.pack_into(">f", gps_track_data, 4, float(vals["gps_track"]))
+        send_can_frame(self.sock, 1040, gps_track_data, data_type=2) # FLOAT
+
+    # ---- CAN data receiver ----
+    def _on_can_data(self):
+        try:
+            can_pkt = self.sock.recv(16)
+            if len(can_pkt) < 16:
+                return
+            can_id, length, data = struct.unpack(CAN_FRAME_FMT, can_pkt)
+            can_id &= socket.CAN_EFF_MASK
+            self._process_can_frame(can_id, data[:length])
+        except Exception as e:
+            print(f"Error reading CAN frame: {e}", file=sys.stderr)
+
+    def _process_can_frame(self, can_id, data):
+        if can_id == 315: # IAS
+            if len(data) >= 8:
+                m_s = struct.unpack_from(">f", data, 4)[0]
+                self.ias_spin.setValue(int(round(m_s * 3.6)))
+        elif can_id == 1515: # Mass
+            if len(data) >= 8:
+                empty = struct.unpack_from(">H", data, 4)[0] / 10.0
+                ballast = struct.unpack_from(">H", data, 6)[0] / 10.0
+                self.empty_mass_spin.setValue(int(round(empty)))
+                self.ballast_mass_spin.setValue(int(round(ballast)))
+        elif can_id == 340: # Flaps
+            if len(data) >= 6:
+                idx = data[5]
+                self.flaps_slider.setValue(idx)
+        elif can_id == 333: # Wind speed
+            if len(data) >= 8:
+                m_s = struct.unpack_from(">f", data, 4)[0]
+                self.wind_speed_spin.setValue(int(round(m_s * 3.6)))
+        elif can_id == 334: # Wind direction
+            if len(data) >= 8:
+                deg = struct.unpack_from(">f", data, 4)[0]
+                self.wind_dir_spin.setValue(int(round(deg)))
+        elif can_id == 321: # Heading
+            if len(data) >= 8:
+                deg = struct.unpack_from(">f", data, 4)[0]
+                self.heading_spin.setValue(int(round(deg)))
+        elif can_id == 316: # TAS
+            if len(data) >= 8:
+                m_s = struct.unpack_from(">f", data, 4)[0]
+                self.tas_spin.setValue(int(round(m_s * 3.6)))
+        elif can_id == 322: # Altitude
+            if len(data) >= 8:
+                m = struct.unpack_from(">f", data, 4)[0]
+                self.altitude_spin.setValue(int(round(m)))
+        elif can_id == 1039: # GPS GS
+            if len(data) >= 8:
+                m_s = struct.unpack_from(">f", data, 4)[0]
+                self.gps_speed_spin.setValue(int(round(m_s * 3.6)))
+        elif can_id == 1040: # GPS Track
+            if len(data) >= 8:
+                deg = struct.unpack_from(">f", data, 4)[0]
+                self.gps_track_spin.setValue(int(round(deg)))
+
     # ---- Flaps helpers ----
     def _current_flaps_value(self) -> int:
         idx = int(self.flaps_slider.value())
@@ -323,6 +513,11 @@ class ControlPanel(QWidget):
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--read", action="store_true", help="Read from CAN mode")
+    args, unknown = parser.parse_known_args()
+
     app = QApplication(sys.argv)
 
     # Open CAN socket
@@ -336,7 +531,7 @@ def main():
         print("Note: You might need to set up vcan0 if you don't have a real CAN interface.")
         sock = None
 
-    w = ControlPanel(sock)
+    w = ControlPanel(sock, read_only=args.read)
 
     def on_ias_changed(v):
         print(f"IAS changed: {v} km/h")
@@ -360,6 +555,18 @@ def main():
     def on_heading_changed(v):
         print(f"Heading changed: {v} deg")
 
+    def on_tas_changed(v):
+        print(f"TAS changed: {v} km/h")
+
+    def on_altitude_changed(v):
+        print(f"Altitude changed: {v} m")
+
+    def on_gps_speed_changed(v):
+        print(f"GPS Speed changed: {v} km/h")
+
+    def on_gps_track_changed(v):
+        print(f"GPS Track changed: {v} deg")
+
     # Example callbacks (replace with your logic / Node-RED / MQTT / etc.)
     w.iasChanged.connect(on_ias_changed)
     w.emptyMassChanged.connect(on_empty_mass_changed)
@@ -368,9 +575,13 @@ def main():
     w.windSpeedChanged.connect(on_wind_speed_changed)
     w.windDirectionChanged.connect(on_wind_direction_changed)
     w.headingChanged.connect(on_heading_changed)
+    w.tasChanged.connect(on_tas_changed)
+    w.altitudeChanged.connect(on_altitude_changed)
+    w.gpsSpeedChanged.connect(on_gps_speed_changed)
+    w.gpsTrackChanged.connect(on_gps_track_changed)
     w.valuesChanged.connect(lambda d: print(f"ALL: {d}"))
 
-    w.resize(780, 330)
+    w.resize(780, 480)
     w.show()
     sys.exit(app.exec())
 
