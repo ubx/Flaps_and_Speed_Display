@@ -23,7 +23,7 @@ struct FlightData
     double lon = 0;
     float gps_ground_speed = 0;
     float gps_true_track = 0;
-    uint16_t dry_and_ballast_mass = 0;
+    uint16_t total_mass = 0;
     uint16_t enl = 0;
     float wind_speed = 0;
     float wind_direction = 0;
@@ -83,7 +83,7 @@ struct FlightData
     void update_uint16(const std::string& key, uint16_t value)
     {
         std::lock_guard lock(mtx);
-        if (key == "dry_and_ballast_mass") dry_and_ballast_mass = value;
+        if (key == "total_mass") total_mass = value;
         else if (key == "enl") enl = value;
     }
 

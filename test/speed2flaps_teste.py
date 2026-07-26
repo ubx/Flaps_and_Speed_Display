@@ -256,7 +256,7 @@ class ControlPanel(QWidget):
         struct.pack_into(">f", ias_data, 4, vals["ias"] / 3.6)
         send_can_frame(self.sock, 315, ias_data, data_type=2) # FLOAT
 
-        # ID 1515: dry_and_ballast_mass (Hg -> kg * 10)
+        # ID 1515: total_mass (Hg -> kg * 10)
         mass_data = bytearray(8)
         struct.pack_into(">H", mass_data, 4, vals["mass"] * 10)
         send_can_frame(self.sock, 1515, mass_data, data_type=7) # USHORT

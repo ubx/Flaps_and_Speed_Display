@@ -13,7 +13,7 @@ ALT_CAN_ID = 322
 WIND_SPEED_CAN_ID = 333
 WIND_DIRECTION_CAN_ID = 334
 FLAPS_CAN_ID = 340
-DRY_AND_BALLAST_MASS_CAN_ID = 1515
+TOTAL_MASS_CAN_ID = 1515
 
 FLAPS_VALUES = [94, 167, 243, 84, 156, 191, 230, 250]
 
@@ -54,7 +54,7 @@ def build_flaps_frame(flaps):
     return bytes([0, 0, 0, 0, flaps])
 
 
-def build_dry_and_ballast_mass_frame(mass):
+def build_total_mass_frame(mass):
     return b"\x00\x00\x00\x00" + struct.pack(">H", mass)
 
 
@@ -62,14 +62,14 @@ def emit_sweep(sock, time_gap):
     alt = 0.0
     wind_speed = 0.0
     wind_direction = 0.0
-    for dry_and_ballast_mass in range(3800, 6001, 200):
+    for total_mass in range(3800, 6001, 200):
         for flaps in FLAPS_VALUES:
             for ias in range(10, 281, 10):
                 messages = [
                     (
-                        DRY_AND_BALLAST_MASS_CAN_ID,
-                        build_dry_and_ballast_mass_frame(dry_and_ballast_mass),
-                        f"dry_and_ballast_mass: {dry_and_ballast_mass / 10 } kg",
+                        TOTAL_MASS_CAN_ID,
+                        build_total_mass_frame(total_mass),
+                        f"total_mass: {total_mass / 10 } kg",
                     ),
                     (
                         FLAPS_CAN_ID,

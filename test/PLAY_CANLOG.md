@@ -60,7 +60,7 @@ For each message sent, the script prints:
 ```text
 Playing test/canlog.log on can0...
 [1740476040.000000] Sent ID 154 Data 000000005E000000 (flap: 94)
-[1740476042.000000] Sent ID 5EB Data 0000000010040000 (dry_and_ballast_mass: 4100 Hg)
+[1740476042.000000] Sent ID 5EB Data 0000000010040000 (total_mass: 410 Kg)
 [1740476044.000000] Sent ID 13B Data 0000000041200000 (ias: 10.00 m/s)
 ...
 ```

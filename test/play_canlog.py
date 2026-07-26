@@ -113,7 +113,7 @@ def main():
                         msg_info = f"tt: {val:.2f}"
                     elif id_int == 1515:
                         val = struct.unpack(">H", data[4:6])[0]
-                        msg_info = f"dry_and_ballast_mass: {val} Hg"
+                        msg_info = f"total_mass: {val} Hg"
                     elif id_int == 1506:
                         val = struct.unpack(">H", data[4:6])[0]
                         msg_info = f"enl: {val}"
