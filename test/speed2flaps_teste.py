@@ -282,12 +282,13 @@ class ControlPanel(QWidget):
         struct.pack_into(">f", ias_data, 4, vals["ias"] / 3.6)
         send_can_frame(self.sock, 315, ias_data, data_type=2) # FLOAT
 
-        # ID 1515: total_mass (Hg -> kg * 10)
-        # Interpreted as empty_mass (445..600) + balast_mass (0..200)
+        # ID 1515: total_mass (CAN Aerospace USHORT2)
+        # Byte 4-5: empty_mass (glide polar mass dry)
+        # Byte 6-7: ballast_mass
         mass_data = bytearray(8)
-        total_mass = vals["empty_mass"] + vals["ballast_mass"]
-        struct.pack_into(">H", mass_data, 4, total_mass * 10)
-        send_can_frame(self.sock, 1515, mass_data, data_type=7) # USHORT
+        struct.pack_into(">H", mass_data, 4, vals["empty_mass"] * 10)
+        struct.pack_into(">H", mass_data, 6, vals["ballast_mass"] * 10)
+        send_can_frame(self.sock, 1515, mass_data, data_type=7) # USHORT2
 
         # ID 340: flap
         flaps_data = bytearray(8)
