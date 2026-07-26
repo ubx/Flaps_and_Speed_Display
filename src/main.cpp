@@ -62,7 +62,7 @@
 #endif
 
 #define APP_NAME "Flaps & Speed"
-#define APP_VERSION "1.0.4"
+#define APP_VERSION "1.0.5"
 
 #ifndef GIT_REVISION
 #define GIT_REVISION "unknown"
@@ -120,7 +120,7 @@ private:
             case 340: flight_data.update_int("flap", CANDecoder::decode_flap_idx(msg.data)); break;
             case 1039: flight_data.update_float("gps_ground_speed", CANDecoder::decode_float(msg.data)); break;
             case 1040: flight_data.update_float("gps_true_track", CANDecoder::decode_float(msg.data)); break;
-            case 1515: flight_data.update_uint16("total_mass", CANDecoder::decode_u16(msg.data)); break;
+            case 1515: flight_data.update_uint16("total_mass", CANDecoder::decode_total_mass(msg.data)); break;
             case 1506: flight_data.update_uint16("enl", CANDecoder::decode_u16(msg.data)); break;
             default: break;
             }
@@ -379,7 +379,7 @@ static void can_receiver_task(std::string iface)
             g_flight_state.last_relevant_rx_ms = FlightData::monotonic_ms();
             break;
         case 1040: g_flight_state.gps_true_track = CANDecoder::decode_float(frame.data); break;
-        case 1515: g_flight_state.total_mass = CANDecoder::decode_u16(frame.data); break;
+        case 1515: g_flight_state.total_mass = CANDecoder::decode_total_mass(frame.data); break;
         case 1506: g_flight_state.enl = CANDecoder::decode_u16(frame.data); break;
         default: break;
         }

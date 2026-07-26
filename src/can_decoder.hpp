@@ -43,4 +43,22 @@ public:
         // Let's check how it is used in main.cpp.
         return static_cast<int>(data[5]);
     }
+
+    /**
+     * Decodes the total mass from the CAN frame.
+     * Interpreted as CAN Aerospace USHORT2 (two 16-bit Big Endian unsigned integers).
+     * Sum of Byte 4-5 (glide polar mass dry) and Byte 6-7 (ballast mass).
+     */
+    static int decode_total_mass(const uint8_t* data)
+    {
+        uint16_t dry_mass;
+        std::memcpy(&dry_mass, data + 4, sizeof(dry_mass));
+        dry_mass = __builtin_bswap16(dry_mass);
+
+        uint16_t ballast_mass;
+        std::memcpy(&ballast_mass, data + 6, sizeof(ballast_mass));
+        ballast_mass = __builtin_bswap16(ballast_mass);
+
+        return static_cast<int>(dry_mass) + static_cast<int>(ballast_mass);
+    }
 };
