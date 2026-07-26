@@ -39,7 +39,8 @@ def send_can_frame(sock, can_id, data, node_id=99, data_type=0):
 class ControlPanel(QWidget):
     # Per-value signals
     iasChanged = Signal(int)     # km/h
-    massChanged = Signal(int)    # kg
+    emptyMassChanged = Signal(int)    # kg
+    ballastMassChanged = Signal(int)    # kg
     flapsChanged = Signal(int)   # Idx
     windSpeedChanged = Signal(int) # km/h
     windDirectionChanged = Signal(int) # deg
@@ -54,7 +55,8 @@ class ControlPanel(QWidget):
         self.sock = sock
         self._state = {
             "ias": 40,
-            "mass": 390,
+            "empty_mass": 445,
+            "ballast_mass": 0,
             "flaps": FLAPS_VALUES[0],
             "wind_speed": 0,
             "wind_direction": 0,
@@ -85,22 +87,39 @@ class ControlPanel(QWidget):
         grid.addWidget(self.ias_spin, 0, 2)
         grid.addWidget(self.ias_unit, 0, 3)
 
-        # ---------- Mass (390..600 kg) ----------
-        self.mass_slider = QSlider(Qt.Horizontal)
-        self.mass_slider.setRange(390, 600)
-        self.mass_spin = QSpinBox()
-        self.mass_spin.setRange(390, 600)
-        self.mass_unit = QLabel("kg")
-        self.mass_unit.setMinimumWidth(45)
+        # ---------- Empty Mass (445..600 kg) ----------
+        self.empty_mass_slider = QSlider(Qt.Horizontal)
+        self.empty_mass_slider.setRange(445, 600)
+        self.empty_mass_spin = QSpinBox()
+        self.empty_mass_spin.setRange(445, 600)
+        self.empty_mass_unit = QLabel("kg")
+        self.empty_mass_unit.setMinimumWidth(45)
 
-        self.mass_slider.valueChanged.connect(self.mass_spin.setValue)
-        self.mass_spin.valueChanged.connect(self.mass_slider.setValue)
-        self.mass_spin.valueChanged.connect(self._on_mass_changed)
+        self.empty_mass_slider.valueChanged.connect(self.empty_mass_spin.setValue)
+        self.empty_mass_spin.valueChanged.connect(self.empty_mass_slider.setValue)
+        self.empty_mass_spin.valueChanged.connect(self._on_empty_mass_changed)
 
-        grid.addWidget(QLabel("Dry + Ballast Mass"), 1, 0)
-        grid.addWidget(self.mass_slider, 1, 1)
-        grid.addWidget(self.mass_spin, 1, 2)
-        grid.addWidget(self.mass_unit, 1, 3)
+        grid.addWidget(QLabel("Empty Mass"), 1, 0)
+        grid.addWidget(self.empty_mass_slider, 1, 1)
+        grid.addWidget(self.empty_mass_spin, 1, 2)
+        grid.addWidget(self.empty_mass_unit, 1, 3)
+
+        # ---------- Ballast Mass (0..200 kg) ----------
+        self.ballast_mass_slider = QSlider(Qt.Horizontal)
+        self.ballast_mass_slider.setRange(0, 200)
+        self.ballast_mass_spin = QSpinBox()
+        self.ballast_mass_spin.setRange(0, 200)
+        self.ballast_mass_unit = QLabel("kg")
+        self.ballast_mass_unit.setMinimumWidth(45)
+
+        self.ballast_mass_slider.valueChanged.connect(self.ballast_mass_spin.setValue)
+        self.ballast_mass_spin.valueChanged.connect(self.ballast_mass_slider.setValue)
+        self.ballast_mass_spin.valueChanged.connect(self._on_ballast_mass_changed)
+
+        grid.addWidget(QLabel("Ballast Mass"), 2, 0)
+        grid.addWidget(self.ballast_mass_slider, 2, 1)
+        grid.addWidget(self.ballast_mass_spin, 2, 2)
+        grid.addWidget(self.ballast_mass_unit, 2, 3)
 
         # ---------- Flaps (discrete values, unit V) ----------
         self.flaps_slider = QSlider(Qt.Horizontal)
@@ -118,10 +137,10 @@ class ControlPanel(QWidget):
 
         self.flaps_slider.valueChanged.connect(self._on_flaps_index_changed)
 
-        grid.addWidget(QLabel(f"Flaps ({', '.join(FLAPS_LABELS)})"), 2, 0)
-        grid.addWidget(self.flaps_slider, 2, 1)
-        grid.addWidget(self.flaps_value, 2, 2)
-        grid.addWidget(self.flaps_unit, 2, 3)
+        grid.addWidget(QLabel(f"Flaps ({', '.join(FLAPS_LABELS)})"), 3, 0)
+        grid.addWidget(self.flaps_slider, 3, 1)
+        grid.addWidget(self.flaps_value, 3, 2)
+        grid.addWidget(self.flaps_unit, 3, 3)
 
         # ---------- Wind Speed (0..100 km/h) ----------
         self.wind_speed_slider = QSlider(Qt.Horizontal)
@@ -135,10 +154,10 @@ class ControlPanel(QWidget):
         self.wind_speed_spin.valueChanged.connect(self.wind_speed_slider.setValue)
         self.wind_speed_spin.valueChanged.connect(self._on_wind_speed_changed)
 
-        grid.addWidget(QLabel("Wind Speed"), 3, 0)
-        grid.addWidget(self.wind_speed_slider, 3, 1)
-        grid.addWidget(self.wind_speed_spin, 3, 2)
-        grid.addWidget(self.wind_speed_unit, 3, 3)
+        grid.addWidget(QLabel("Wind Speed"), 4, 0)
+        grid.addWidget(self.wind_speed_slider, 4, 1)
+        grid.addWidget(self.wind_speed_spin, 4, 2)
+        grid.addWidget(self.wind_speed_unit, 4, 3)
 
         # ---------- Wind Direction (-180..180 deg) ----------
         self.wind_dir_slider = QSlider(Qt.Horizontal)
@@ -152,10 +171,10 @@ class ControlPanel(QWidget):
         self.wind_dir_spin.valueChanged.connect(self.wind_dir_slider.setValue)
         self.wind_dir_spin.valueChanged.connect(self._on_wind_direction_changed)
 
-        grid.addWidget(QLabel("Wind Direction"), 4, 0)
-        grid.addWidget(self.wind_dir_slider, 4, 1)
-        grid.addWidget(self.wind_dir_spin, 4, 2)
-        grid.addWidget(self.wind_dir_unit, 4, 3)
+        grid.addWidget(QLabel("Wind Direction"), 5, 0)
+        grid.addWidget(self.wind_dir_slider, 5, 1)
+        grid.addWidget(self.wind_dir_spin, 5, 2)
+        grid.addWidget(self.wind_dir_unit, 5, 3)
 
         # ---------- Heading (0..360 deg) ----------
         self.heading_slider = QSlider(Qt.Horizontal)
@@ -169,17 +188,18 @@ class ControlPanel(QWidget):
         self.heading_spin.valueChanged.connect(self.heading_slider.setValue)
         self.heading_spin.valueChanged.connect(self._on_heading_changed)
 
-        grid.addWidget(QLabel("Heading"), 5, 0)
-        grid.addWidget(self.heading_slider, 5, 1)
-        grid.addWidget(self.heading_spin, 5, 2)
-        grid.addWidget(self.heading_unit, 5, 3)
+        grid.addWidget(QLabel("Heading"), 6, 0)
+        grid.addWidget(self.heading_slider, 6, 1)
+        grid.addWidget(self.heading_spin, 6, 2)
+        grid.addWidget(self.heading_unit, 6, 3)
 
         root.addWidget(box)
         root.addStretch(1)
 
         # Defaults
         self.ias_spin.setValue(40)
-        self.mass_spin.setValue(390)
+        self.empty_mass_spin.setValue(445)
+        self.ballast_mass_spin.setValue(0)
         self.flaps_slider.setValue(0)
         self._update_flaps_label(0)
         self.wind_speed_spin.setValue(0)
@@ -206,8 +226,13 @@ class ControlPanel(QWidget):
         if not self._initializing:
             self._emit_all()
 
-    def _on_mass_changed(self, v: int):
-        self._state["mass"] = int(v)
+    def _on_empty_mass_changed(self, v: int):
+        self._state["empty_mass"] = int(v)
+        if not self._initializing:
+            self._emit_all()
+
+    def _on_ballast_mass_changed(self, v: int):
+        self._state["ballast_mass"] = int(v)
         if not self._initializing:
             self._emit_all()
 
@@ -238,7 +263,8 @@ class ControlPanel(QWidget):
 
         vals = self.current_values()
         self.iasChanged.emit(vals["ias"])
-        self.massChanged.emit(vals["mass"])
+        self.emptyMassChanged.emit(vals["empty_mass"])
+        self.ballastMassChanged.emit(vals["ballast_mass"])
         self.flapsChanged.emit(vals["flaps"])
         self.windSpeedChanged.emit(vals["wind_speed"])
         self.windDirectionChanged.emit(vals["wind_direction"])
@@ -257,8 +283,10 @@ class ControlPanel(QWidget):
         send_can_frame(self.sock, 315, ias_data, data_type=2) # FLOAT
 
         # ID 1515: total_mass (Hg -> kg * 10)
+        # Interpreted as empty_mass (445..600) + balast_mass (0..200)
         mass_data = bytearray(8)
-        struct.pack_into(">H", mass_data, 4, vals["mass"] * 10)
+        total_mass = vals["empty_mass"] + vals["ballast_mass"]
+        struct.pack_into(">H", mass_data, 4, total_mass * 10)
         send_can_frame(self.sock, 1515, mass_data, data_type=7) # USHORT
 
         # ID 340: flap
@@ -312,8 +340,11 @@ def main():
     def on_ias_changed(v):
         print(f"IAS changed: {v} km/h")
 
-    def on_mass_changed(v):
-        print(f"Mass changed: {v} kg")
+    def on_empty_mass_changed(v):
+        print(f"Empty Mass changed: {v} kg")
+
+    def on_ballast_mass_changed(v):
+        print(f"Ballast Mass changed: {v} kg")
 
     def on_flaps_changed(v):
         label = FLAPS_LABELS[v] if 0 <= v < len(FLAPS_LABELS) else str(v)
@@ -330,7 +361,8 @@ def main():
 
     # Example callbacks (replace with your logic / Node-RED / MQTT / etc.)
     w.iasChanged.connect(on_ias_changed)
-    w.massChanged.connect(on_mass_changed)
+    w.emptyMassChanged.connect(on_empty_mass_changed)
+    w.ballastMassChanged.connect(on_ballast_mass_changed)
     w.flapsChanged.connect(on_flaps_changed)
     w.windSpeedChanged.connect(on_wind_speed_changed)
     w.windDirectionChanged.connect(on_wind_direction_changed)
