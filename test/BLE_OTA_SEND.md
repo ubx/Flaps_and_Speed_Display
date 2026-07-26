@@ -20,7 +20,6 @@ Exactly one mode must be selected.
 ### 1) Firmware OTA (app partition)
 
 ```bash
-cd ..
 python test/ble_ota_send.py --bin .pio/build/esp32-s3-flaps/firmware.bin
 ```
 
@@ -36,7 +35,6 @@ Behavior:
 #### Single file (`ventus3_defaut.json`)
 
 ```bash
-cd ..
 python test/ble_ota_send.py --spiffs-file spiffs_data/ventus3_defaut.json
 ```
 
@@ -45,7 +43,6 @@ Default remote target path: `/spiffs/ventus3_defaut.json`
 #### Multiple files
 
 ```bash
-cd ..
 python test/ble_ota_send.py \
   --spiffs-file spiffs_data/ventus3_defaut.json \
   --spiffs-file spiffs_data/ventus3_3T_SE.json
@@ -54,14 +51,12 @@ python test/ble_ota_send.py \
 #### All JSON files in a directory
 
 ```bash
-cd ..
 python test/ble_ota_send.py --spiffs-dir spiffs_data
 ```
 
 Custom remote path (only for single file):
 
 ```bash
-cd ..
 python test/ble_ota_send.py \
   --spiffs-file spiffs_data/ventus3_defaut.json \
   --spiffs-remote /spiffs/ventus3_defaut.json
