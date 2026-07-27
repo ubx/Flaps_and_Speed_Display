@@ -10,6 +10,7 @@ static lv_obj_t* s_screen = nullptr;
 static lv_obj_t* s_scale = nullptr;
 static lv_obj_t* s_needle = nullptr;
 static lv_obj_t* s_label = nullptr;
+static lv_obj_t* s_mode_icon = nullptr;
 static StaleOverlayState s_stale_overlay;
 
 // Needle dimensions
@@ -317,6 +318,12 @@ static void ui_create_gauge()
     lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
     lv_obj_align(title, LV_ALIGN_BOTTOM_MID, 0, -10);
 
+    /* Mode Icon */
+    s_mode_icon = lv_image_create(s_screen);
+    make_noninteractive(s_mode_icon);
+    lv_obj_align_to(s_mode_icon, title, LV_ALIGN_OUT_TOP_MID, 0, -5);
+    lv_obj_add_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+
     // Initial position (min of scale)
     ui_set_line_needle_value(s_scale, s_needle, NEEDLE_INNER_RADIUS, NEEDLE_OUTER_RADIUS, (int32_t)ASI_MIN);
 
@@ -347,6 +354,26 @@ static void ui_update_timer_cb(lv_timer_t* /*t*/)
         if (s_label)
         {
             lv_label_set_text_fmt(s_label, "%d", (int)v);
+        }
+
+        // Update mode icon
+        if (s_mode_icon)
+        {
+            uint16_t mode = get_vario_mode();
+            if (mode == 0)
+            {
+                lv_image_set_src(s_mode_icon, "icons/mode_climb.svg");
+                lv_obj_clear_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+            }
+            else if (mode == 1)
+            {
+                lv_image_set_src(s_mode_icon, "icons/mode_cruise.svg");
+                lv_obj_clear_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+            }
+            else
+            {
+                lv_obj_add_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+            }
         }
     }
 }
