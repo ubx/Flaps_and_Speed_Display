@@ -106,12 +106,18 @@ inline flaputils::FlapSymbolResult get_flap_target(const FlightData& state)
     return flaputils::get_optimal_flap(weight, state.ias * 3.6f);
 }
 
+inline uint16_t get_vario_mode(const FlightData& state)
+{
+    std::lock_guard<std::mutex> lock(state.mtx);
+    return state.vario_mode;
+}
+
 inline void print_flight_data(const FlightData& state)
 {
     std::lock_guard lock(state.mtx);
     printf(
-        "FlightData: IAS=%.2f, TAS=%.2f, ALT=%.2f, ALT_CORR=%.2f, Vario=%.2f, Flap=%d, Lat=%.7f, Lon=%.7f, GPS Ground Speed=%.2f, GPS True Track=%.2f, Total Mass=%u, ENL=%u, Wind Speed=%.2f, Wind Dir=%.2f, Heading=%.2f\n",
-        state.ias * 3.6, state.tas * 3.6, state.alt, state.alt_corr, state.vario, state.flapIdx, state.lat, state.lon, state.gps_ground_speed, state.gps_true_track, state.total_mass / 10, state.enl, state.wind_speed, state.wind_direction, state.heading);
+        "FlightData: IAS=%.2f, TAS=%.2f, ALT=%.2f, ALT_CORR=%.2f, Vario=%.2f, VarioMode=%u, Flap=%d, Lat=%.7f, Lon=%.7f, GPS Ground Speed=%.2f, GPS True Track=%.2f, Total Mass=%u, ENL=%u, Wind Speed=%.2f, Wind Dir=%.2f, Heading=%.2f\n",
+        state.ias * 3.6, state.tas * 3.6, state.alt, state.alt_corr, state.vario, state.vario_mode, state.flapIdx, state.lat, state.lon, state.gps_ground_speed, state.gps_true_track, state.total_mass / 10, state.enl, state.wind_speed, state.wind_direction, state.heading);
 
     const auto [index] = flaputils::get_optimal_flap(
         state.total_mass / 10.0f, state.ias * 3.6f);

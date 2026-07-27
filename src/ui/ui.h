@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include "flaputils.hpp"
 
 void ui_init();
@@ -19,4 +20,5 @@ float get_gps_ground_speed_kmh();
 float get_gps_true_track();
 flaputils::FlapSymbolResult get_flap_actual();
 flaputils::FlapSymbolResult get_flap_target();
+uint16_t get_vario_mode();
 bool is_stale();

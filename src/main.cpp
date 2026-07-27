@@ -118,10 +118,12 @@ private:
             case 333: flight_data.update_float("wind_speed", CANDecoder::decode_float(msg.data)); break;
             case 334: flight_data.update_float("wind_direction", CANDecoder::decode_float(msg.data)); break;
             case 340: flight_data.update_int("flap", CANDecoder::decode_flap_idx(msg.data)); break;
+            case 354: flight_data.update_float("vario", CANDecoder::decode_float(msg.data)); break;
             case 1039: flight_data.update_float("gps_ground_speed", CANDecoder::decode_float(msg.data)); break;
             case 1040: flight_data.update_float("gps_true_track", CANDecoder::decode_float(msg.data)); break;
             case 1515: flight_data.update_uint16("total_mass", CANDecoder::decode_total_mass(msg.data)); break;
             case 1506: flight_data.update_uint16("enl", CANDecoder::decode_u16(msg.data)); break;
+            case 1510: flight_data.update_uint16("vario_mode", CANDecoder::decode_u16(msg.data)); break;
             default: break;
             }
         }
@@ -381,6 +383,7 @@ static void can_receiver_task(std::string iface)
         case 1040: g_flight_state.gps_true_track = CANDecoder::decode_float(frame.data); break;
         case 1515: g_flight_state.total_mass = CANDecoder::decode_total_mass(frame.data); break;
         case 1506: g_flight_state.enl = CANDecoder::decode_u16(frame.data); break;
+        case 1510: g_flight_state.vario_mode = CANDecoder::decode_u16(frame.data); break;
         default: break;
         }
     }
@@ -474,4 +477,5 @@ float get_gps_ground_speed_kmh() { return ::get_gps_ground_speed_kmh(g_flight_st
 float get_gps_true_track() { return ::get_gps_true_track(g_flight_state); }
 flaputils::FlapSymbolResult get_flap_actual() { return ::get_flap_actual(g_flight_state); }
 flaputils::FlapSymbolResult get_flap_target() { return ::get_flap_target(g_flight_state); }
+uint16_t get_vario_mode() { return ::get_vario_mode(g_flight_state); }
 bool is_stale() { return g_flight_state.is_stale(); }

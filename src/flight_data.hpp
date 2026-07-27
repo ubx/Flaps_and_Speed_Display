@@ -28,6 +28,7 @@ struct FlightData
     float wind_speed = 0;
     float wind_direction = 0;
     float heading = 0;
+    uint16_t vario_mode = 0;
     uint64_t last_relevant_rx_ms = 0;
 
     static uint64_t monotonic_ms()
@@ -85,6 +86,7 @@ struct FlightData
         std::lock_guard lock(mtx);
         if (key == "total_mass") total_mass = value;
         else if (key == "enl") enl = value;
+        else if (key == "vario_mode") vario_mode = value;
     }
 
     bool is_stale() const
