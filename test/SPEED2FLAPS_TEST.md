@@ -11,6 +11,7 @@
   - **Empty Mass**: 445–600 kg. Sends CAN ID `1515` (uint16, Hg, bytes 4-5).
   - **Ballast Mass**: 0–200 kg. Sends CAN ID `1515` (uint16, Hg, bytes 6-7).
 - **Flaps Control**: Select from predefined flap positions (L, +2, +1, 0, -1, -2, S, S1). Sends CAN ID `340` (uint8 index at byte 5).
+- **Vario Mode Control**: Select between Climb (0) and Cruise (1). Sends CAN ID `1510` (uint16 at bytes 4-5).
 - **Wind Control**:
   - **Wind Speed**: 0–100 km/h. Sends CAN ID `333` (float, m/s).
   - **Wind Direction**: -180–180°. Sends CAN ID `334` (float, deg).

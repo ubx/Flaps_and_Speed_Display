@@ -4,7 +4,7 @@ import struct
 from PySide6.QtCore import Qt, Signal, QTimer, QSocketNotifier
 from PySide6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QGroupBox, QGridLayout,
-    QLabel, QSlider, QSpinBox
+    QLabel, QSlider, QSpinBox, QRadioButton, QHBoxLayout, QButtonGroup
 )
 
 FLAPS_LABELS = ["L", "+2", "+1", "0", "-1", "-2", "S", "S1"]
@@ -42,6 +42,7 @@ class ControlPanel(QWidget):
     emptyMassChanged = Signal(int)    # kg
     ballastMassChanged = Signal(int)    # kg
     flapsChanged = Signal(int)   # Idx
+    varioModeChanged = Signal(int) # 0=Climb, 1=Cruise
     windSpeedChanged = Signal(int) # km/h
     windDirectionChanged = Signal(int) # deg
     headingChanged = Signal(int)       # deg
@@ -63,6 +64,7 @@ class ControlPanel(QWidget):
             "empty_mass": 445,
             "ballast_mass": 0,
             "flaps": FLAPS_VALUES[0],
+            "vario_mode": 0,
             "wind_speed": 0,
             "wind_direction": 0,
             "heading": 0,
@@ -150,6 +152,23 @@ class ControlPanel(QWidget):
         grid.addWidget(self.flaps_slider, 3, 1)
         grid.addWidget(self.flaps_value, 3, 2)
         grid.addWidget(self.flaps_unit, 3, 3)
+        
+        # ---------- Vario Mode (Radio Buttons) ----------
+        self.vario_mode_group = QButtonGroup(self)
+        self.climb_radio = QRadioButton("Climb")
+        self.cruise_radio = QRadioButton("Cruise")
+        self.vario_mode_group.addButton(self.climb_radio, 0)
+        self.vario_mode_group.addButton(self.cruise_radio, 1)
+        
+        vario_layout = QHBoxLayout()
+        vario_layout.addWidget(self.climb_radio)
+        vario_layout.addWidget(self.cruise_radio)
+        vario_layout.addStretch(1)
+        
+        self.vario_mode_group.idClicked.connect(self._on_vario_mode_changed)
+        
+        grid.addWidget(QLabel("Vario Mode"), 4, 0)
+        grid.addLayout(vario_layout, 4, 1, 1, 2)
 
         # ---------- Wind Speed (0..100 km/h) ----------
         self.wind_speed_slider = QSlider(Qt.Horizontal)
@@ -163,10 +182,10 @@ class ControlPanel(QWidget):
         self.wind_speed_spin.valueChanged.connect(self.wind_speed_slider.setValue)
         self.wind_speed_spin.valueChanged.connect(self._on_wind_speed_changed)
 
-        grid.addWidget(QLabel("Wind Speed"), 4, 0)
-        grid.addWidget(self.wind_speed_slider, 4, 1)
-        grid.addWidget(self.wind_speed_spin, 4, 2)
-        grid.addWidget(self.wind_speed_unit, 4, 3)
+        grid.addWidget(QLabel("Wind Speed"), 5, 0)
+        grid.addWidget(self.wind_speed_slider, 5, 1)
+        grid.addWidget(self.wind_speed_spin, 5, 2)
+        grid.addWidget(self.wind_speed_unit, 5, 3)
 
         # ---------- Wind Direction (-180..180 deg) ----------
         self.wind_dir_slider = QSlider(Qt.Horizontal)
@@ -180,10 +199,10 @@ class ControlPanel(QWidget):
         self.wind_dir_spin.valueChanged.connect(self.wind_dir_slider.setValue)
         self.wind_dir_spin.valueChanged.connect(self._on_wind_direction_changed)
 
-        grid.addWidget(QLabel("Wind Direction"), 5, 0)
-        grid.addWidget(self.wind_dir_slider, 5, 1)
-        grid.addWidget(self.wind_dir_spin, 5, 2)
-        grid.addWidget(self.wind_dir_unit, 5, 3)
+        grid.addWidget(QLabel("Wind Direction"), 6, 0)
+        grid.addWidget(self.wind_dir_slider, 6, 1)
+        grid.addWidget(self.wind_dir_spin, 6, 2)
+        grid.addWidget(self.wind_dir_unit, 6, 3)
 
         # ---------- Heading (0..360 deg) ----------
         self.heading_slider = QSlider(Qt.Horizontal)
@@ -197,10 +216,10 @@ class ControlPanel(QWidget):
         self.heading_spin.valueChanged.connect(self.heading_slider.setValue)
         self.heading_spin.valueChanged.connect(self._on_heading_changed)
 
-        grid.addWidget(QLabel("Heading"), 6, 0)
-        grid.addWidget(self.heading_slider, 6, 1)
-        grid.addWidget(self.heading_spin, 6, 2)
-        grid.addWidget(self.heading_unit, 6, 3)
+        grid.addWidget(QLabel("Heading"), 7, 0)
+        grid.addWidget(self.heading_slider, 7, 1)
+        grid.addWidget(self.heading_spin, 7, 2)
+        grid.addWidget(self.heading_unit, 7, 3)
 
         # ---------- TAS (0..279 km/h) ----------
         self.tas_slider = QSlider(Qt.Horizontal)
@@ -214,10 +233,10 @@ class ControlPanel(QWidget):
         self.tas_spin.valueChanged.connect(self.tas_slider.setValue)
         self.tas_spin.valueChanged.connect(self._on_tas_changed)
 
-        grid.addWidget(QLabel("TAS"), 7, 0)
-        grid.addWidget(self.tas_slider, 7, 1)
-        grid.addWidget(self.tas_spin, 7, 2)
-        grid.addWidget(self.tas_unit, 7, 3)
+        grid.addWidget(QLabel("TAS"), 8, 0)
+        grid.addWidget(self.tas_slider, 8, 1)
+        grid.addWidget(self.tas_spin, 8, 2)
+        grid.addWidget(self.tas_unit, 8, 3)
 
         # ---------- Altitude (0..10000 m) ----------
         self.altitude_slider = QSlider(Qt.Horizontal)
@@ -231,10 +250,10 @@ class ControlPanel(QWidget):
         self.altitude_spin.valueChanged.connect(self.altitude_slider.setValue)
         self.altitude_spin.valueChanged.connect(self._on_altitude_changed)
 
-        grid.addWidget(QLabel("Altitude"), 8, 0)
-        grid.addWidget(self.altitude_slider, 8, 1)
-        grid.addWidget(self.altitude_spin, 8, 2)
-        grid.addWidget(self.altitude_unit, 8, 3)
+        grid.addWidget(QLabel("Altitude"), 9, 0)
+        grid.addWidget(self.altitude_slider, 9, 1)
+        grid.addWidget(self.altitude_spin, 9, 2)
+        grid.addWidget(self.altitude_unit, 9, 3)
 
         # ---------- GPS Speed (0..279 km/h) ----------
         self.gps_speed_slider = QSlider(Qt.Horizontal)
@@ -248,10 +267,10 @@ class ControlPanel(QWidget):
         self.gps_speed_spin.valueChanged.connect(self.gps_speed_slider.setValue)
         self.gps_speed_spin.valueChanged.connect(self._on_gps_speed_changed)
 
-        grid.addWidget(QLabel("GPS Speed"), 9, 0)
-        grid.addWidget(self.gps_speed_slider, 9, 1)
-        grid.addWidget(self.gps_speed_spin, 9, 2)
-        grid.addWidget(self.gps_speed_unit, 9, 3)
+        grid.addWidget(QLabel("GPS Speed"), 10, 0)
+        grid.addWidget(self.gps_speed_slider, 10, 1)
+        grid.addWidget(self.gps_speed_spin, 10, 2)
+        grid.addWidget(self.gps_speed_unit, 10, 3)
 
         # ---------- GPS Track (0..360 deg) ----------
         self.gps_track_slider = QSlider(Qt.Horizontal)
@@ -265,10 +284,10 @@ class ControlPanel(QWidget):
         self.gps_track_spin.valueChanged.connect(self.gps_track_slider.setValue)
         self.gps_track_spin.valueChanged.connect(self._on_gps_track_changed)
 
-        grid.addWidget(QLabel("GPS Track"), 10, 0)
-        grid.addWidget(self.gps_track_slider, 10, 1)
-        grid.addWidget(self.gps_track_spin, 10, 2)
-        grid.addWidget(self.gps_track_unit, 10, 3)
+        grid.addWidget(QLabel("GPS Track"), 11, 0)
+        grid.addWidget(self.gps_track_slider, 11, 1)
+        grid.addWidget(self.gps_track_spin, 11, 2)
+        grid.addWidget(self.gps_track_unit, 11, 3)
 
         root.addWidget(self.box)
         root.addStretch(1)
@@ -279,6 +298,7 @@ class ControlPanel(QWidget):
         self.ballast_mass_spin.setValue(0)
         self.flaps_slider.setValue(0)
         self._update_flaps_label(0)
+        self.climb_radio.setChecked(True)
         self.wind_speed_spin.setValue(0)
         self.wind_dir_spin.setValue(0)
         self.heading_spin.setValue(0)
@@ -367,6 +387,11 @@ class ControlPanel(QWidget):
         if not self._initializing:
             self._emit_all()
 
+    def _on_vario_mode_changed(self, mode_id: int):
+        self._state["vario_mode"] = int(mode_id)
+        if not self._initializing:
+            self._emit_all()
+
     def _emit_all(self):
         # Reset timer whenever we emit (on change or timeout)
         self.resend_timer.start()
@@ -376,6 +401,7 @@ class ControlPanel(QWidget):
         self.emptyMassChanged.emit(vals["empty_mass"])
         self.ballastMassChanged.emit(vals["ballast_mass"])
         self.flapsChanged.emit(vals["flaps"])
+        self.varioModeChanged.emit(vals["vario_mode"])
         self.windSpeedChanged.emit(vals["wind_speed"])
         self.windDirectionChanged.emit(vals["wind_direction"])
         self.headingChanged.emit(vals["heading"])
@@ -409,6 +435,11 @@ class ControlPanel(QWidget):
         flaps_data[4] = 60
         flaps_data[5] = vals["flaps"] & 0xFF
         send_can_frame(self.sock, 340, flaps_data, data_type=19) # UCHAR2
+
+        # ID 1510: vario_mode
+        vario_mode_data = bytearray(8)
+        struct.pack_into(">H", vario_mode_data, 4, vals["vario_mode"])
+        send_can_frame(self.sock, 1510, vario_mode_data, data_type=3) # UINT16
 
         # ID 333: wind_speed (km/h)
         wind_speed_data = bytearray(8)
@@ -472,6 +503,13 @@ class ControlPanel(QWidget):
             if len(data) >= 6:
                 idx = data[5]
                 self.flaps_slider.setValue(idx)
+        elif can_id == 1510: # Vario mode
+            if len(data) >= 6:
+                mode = struct.unpack_from(">H", data, 4)[0]
+                if mode == 0:
+                    self.climb_radio.setChecked(True)
+                elif mode == 1:
+                    self.cruise_radio.setChecked(True)
         elif can_id == 333: # Wind speed
             if len(data) >= 8:
                 m_s = struct.unpack_from(">f", data, 4)[0]
@@ -546,6 +584,10 @@ def main():
         label = FLAPS_LABELS[v] if 0 <= v < len(FLAPS_LABELS) else str(v)
         print(f"Flaps changed: {label} (index {v})")
 
+    def on_vario_mode_changed(v):
+        label = "Climb" if v == 0 else "Cruise" if v == 1 else str(v)
+        print(f"Vario Mode changed: {label} ({v})")
+
     def on_wind_speed_changed(v):
         print(f"Wind speed changed: {v} km/h")
 
@@ -572,6 +614,7 @@ def main():
     w.emptyMassChanged.connect(on_empty_mass_changed)
     w.ballastMassChanged.connect(on_ballast_mass_changed)
     w.flapsChanged.connect(on_flaps_changed)
+    w.varioModeChanged.connect(on_vario_mode_changed)
     w.windSpeedChanged.connect(on_wind_speed_changed)
     w.windDirectionChanged.connect(on_wind_direction_changed)
     w.headingChanged.connect(on_heading_changed)
