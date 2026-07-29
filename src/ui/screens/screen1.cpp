@@ -360,19 +360,31 @@ static void ui_update_timer_cb(lv_timer_t* /*t*/)
         if (s_mode_icon)
         {
             uint16_t mode = get_vario_mode();
-            if (mode == 0)
+            static int last_mode = -1;
+            if (mode != (uint16_t)last_mode)
             {
-                lv_image_set_src(s_mode_icon, "S:/icons/mode_climb.svg");
-                lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
-            }
-            else if (mode == 1)
-            {
-                lv_image_set_src(s_mode_icon, "S:/icons/mode_cruise.svg");
-                lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
-            }
-            else
-            {
-                lv_obj_add_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+                last_mode = mode;
+                if (mode == 0)
+                {
+                    // **** Add this check before setting the source:
+                    printf("Setting image source for s_mode_icon %p\n", s_mode_icon);
+
+                    lv_image_set_src(s_mode_icon, "s:/icons/mode_climb.svg");
+                    lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+
+                    // **** Check if the image loaded
+                    const void* src = lv_image_get_src(s_mode_icon);
+                    printf("Image source set to: %p\n", src);
+                }
+                else if (mode == 1)
+                {
+                    lv_image_set_src(s_mode_icon, "s:/icons/mode_cruise.svg");
+                    lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+                }
+                else
+                {
+                    lv_obj_add_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
+                }
             }
         }
     }
