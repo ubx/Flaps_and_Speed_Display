@@ -31,7 +31,9 @@
 ```bash
 # Regular mode (Simulator)
 python3 test/speed2flaps_teste.py
-
+```
+or
+```bash
 # Read-only mode (Monitor)
 python3 test/speed2flaps_teste.py --read
 ```
