@@ -369,7 +369,7 @@ static void ui_update_timer_cb(lv_timer_t* /*t*/)
                     // **** Add this check before setting the source:
                     printf("Setting image source for s_mode_icon %p\n", s_mode_icon);
 
-                    lv_image_set_src(s_mode_icon, "s:/icons/mode_climb.svg");
+                    lv_image_set_src(s_mode_icon, "/spiffs/icons/mode_climb.svg");
                     lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
 
                     // **** Check if the image loaded
@@ -378,7 +378,7 @@ static void ui_update_timer_cb(lv_timer_t* /*t*/)
                 }
                 else if (mode == 1)
                 {
-                    lv_image_set_src(s_mode_icon, "s:/icons/mode_cruise.svg");
+                    lv_image_set_src(s_mode_icon, "/spiffs/icons/mode_cruise.svg");
                     lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
                 }
                 else
