@@ -362,12 +362,12 @@ static void ui_update_timer_cb(lv_timer_t* /*t*/)
             uint16_t mode = get_vario_mode();
             if (mode == 0)
             {
-                lv_image_set_src(s_mode_icon, "icons/mode_climb.svg");
+                lv_image_set_src(s_mode_icon, "/spiffs/icons/mode_climb.svg");
                 lv_obj_clear_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
             }
             else if (mode == 1)
             {
-                lv_image_set_src(s_mode_icon, "icons/mode_cruise.svg");
+                lv_image_set_src(s_mode_icon, "/spiffs/icons/mode_cruise.svg");
                 lv_obj_clear_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
             }
             else
