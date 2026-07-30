@@ -22,6 +22,9 @@
 #include "my_include.h"
 #endif
 
+#define LV_USE_THORVG 1
+#define LV_USE_IMAGE_TRANSFORM 1  // Required for SVG
+
 /*====================
    COLOR SETTINGS
  *====================*/
@@ -1392,9 +1395,6 @@
     /* Smart watch demo */
     #define LV_USE_DEMO_SMARTWATCH      0
 #endif /* LV_BUILD_DEMOS */
-
-#define LV_USE_THORVG 1
-#define LV_USE_IMAGE_TRANSFORM 1  // Required for SVG
 
 /*--END OF LV_CONF_H--*/
 

@@ -4,6 +4,7 @@ idf_component_register(
         "ble_ota.cpp"
         "platform/ui_platform.cpp"
         "ui/ui.cpp"
+        "ui/mode_icons.cpp"
         "ui/screens/screen1.cpp"
         "ui/screens/screen2.cpp"
         "ui/screens/screen3.cpp"

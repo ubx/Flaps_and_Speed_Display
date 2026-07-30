@@ -2,6 +2,7 @@
 #include "lvgl.h"
 #include "../ui.h"
 #include "../ui_helpers.hpp"
+#include "../mode_icons.h"
 #include "flaputils.hpp"
 
 // UI objects
@@ -366,19 +367,12 @@ static void ui_update_timer_cb(lv_timer_t* /*t*/)
                 last_mode = mode;
                 if (mode == 0)
                 {
-                    // **** Add this check before setting the source:
-                    printf("Setting image source for s_mode_icon %p\n", s_mode_icon);
-
-                    lv_image_set_src(s_mode_icon, "S:/icons/mode_climb.svg");
+                    lv_image_set_src(s_mode_icon, &mode_climb_svg_dsc);
                     lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
-
-                    // **** Check if the image loaded
-                    const void* src = lv_image_get_src(s_mode_icon);
-                    printf("Image source set to: %p\n", src);
                 }
                 else if (mode == 1)
                 {
-                    lv_image_set_src(s_mode_icon, "S:/icons/mode_cruise.svg");
+                    lv_image_set_src(s_mode_icon, &mode_cruise_svg_dsc);
                     lv_obj_remove_flag(s_mode_icon, LV_OBJ_FLAG_HIDDEN);
                 }
                 else
